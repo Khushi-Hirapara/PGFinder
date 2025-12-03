@@ -1,0 +1,110 @@
+body {
+    font-family: 'Asap', sans-serif;
+}
+
+/* Global responsive utilities */
+html {
+    box-sizing: border-box;
+}
+*, *::before, *::after {
+    box-sizing: inherit;
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+iframe {
+    max-width: 100%;
+}
+
+.thumbnail img {
+    width: 100%;
+}
+
+.thumbnail {
+    padding: 0;
+}
+
+.thumbnail .caption-full {
+    padding: 9px;
+}
+
+#inline {
+    display: inline;
+}
+
+.checked {
+    color: orange;
+}
+
+.spacer {
+    margin: 3rem 3rem;
+}
+
+.searchbar {
+    display: inline;
+    width: 300px;
+    height: 34px;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.42857143;
+    color: #555;
+    background-color: #fff;
+    background-image: none;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    -webkit-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
+    -o-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
+    -webkit-transition: border-color ease-in-out .15s, -webkit-box-shadow ease-in-out .15s;
+    transition: border-color ease-in-out .15s, -webkit-box-shadow ease-in-out .15s;
+    transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
+    transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s, -webkit-box-shadow ease-in-out .15s;
+}
+
+/* Responsive helpers */
+.responsive-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+.hide-on-mobile {
+    display: block;
+}
+
+.hide-on-desktop {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .searchbar {
+        width: 100%;
+    }
+    .spacer {
+        margin: 1.5rem 1rem;
+    }
+    .hide-on-mobile {
+        display: none !important;
+    }
+    .hide-on-desktop {
+        display: block !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .spacer {
+        margin: 1rem 0.5rem;
+    }
+}
+
+/* Google Maps */
+#map {
+    height: 400px;
+    width: 100%;
+}
