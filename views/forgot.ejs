@@ -1,0 +1,27 @@
+<% include partials/header %>
+<div class="row">
+    <div class="col-md-12">
+        <form action="/forgot" method="POST">
+            <legend>Forgot Password</legend>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" name="email" autofocus class="form-control">
+            </div>
+            <div class="form-group">
+                <input type="submit" class="btn btn-primary" value="Reset Password">
+            </div>
+        </form>
+    </div>
+</div>
+
+<% include partials/footer %>
+
+<!-- <script>
+  (function(){
+    var container = document.querySelector('.alert.alert-danger');
+    if (container) {
+      var msg = container.textContent || container.innerText;
+      if (msg && msg.trim()) { alert(msg.trim()); }
+    }
+  })();
+</script> -->

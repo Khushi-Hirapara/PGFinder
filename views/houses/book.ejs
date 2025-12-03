@@ -1,0 +1,333 @@
+<% include ../partials/header %>
+
+<!-- Booking Section -->
+<section class="booking-section">
+  <div class="container">
+    <div class="booking-card">
+      <div class="booking-header">
+        <h2><i class="fas fa-home"></i> Book PG: <%= house.name %></h2>
+        <p><strong>Location:</strong> <%= house.location %></p>
+        <p><strong>Price:</strong> ₹ <%= house.price %>/Month</p>
+      </div>
+      <hr>
+
+      <form action="/houses/<%= house._id %>/book" method="POST" class="booking-form">
+
+        <!-- Full Name -->
+        <div class="form-group">
+          <label for="fullName"><i class="fas fa-user"></i> Full Name</label>
+          <input 
+            type="text" 
+            id="fullName" 
+            name="fullName" 
+            class="form-control" 
+            value="<%= currentUser ? ((currentUser.firstName || '') + ' ' + (currentUser.lastName || '')).trim() : '' %>" 
+            required>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email"><i class="fas fa-envelope"></i> Email</label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            class="form-control" 
+            value="<%= currentUser && currentUser.email ? currentUser.email : '' %>" 
+            required>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-group">
+          <label for="phone"><i class="fas fa-phone"></i> Phone</label>
+          <input 
+            type="tel" 
+            id="phone" 
+            name="phone" 
+            class="form-control" 
+            placeholder="Enter your phone number" 
+            required>
+        </div>
+
+        <!-- Move-in Date -->
+        <div class="form-group">
+          <label for="moveInDate"><i class="fas fa-calendar-alt"></i> Preferred Move-in Date</label>
+          <input 
+            type="date" 
+            id="moveInDate" 
+            name="moveInDate" 
+            class="form-control" 
+            required>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="form-group">
+          <label><i class="fas fa-credit-card"></i> Payment Method</label>
+          <div class="radio-options">
+            <label>
+              <input type="radio" id="payAtHome" name="paymentMethod" value="home" checked>
+              Pay at home
+            </label>
+            <label>
+              <input type="radio" id="payOnline" name="paymentMethod" value="online">
+              Pay online
+            </label>
+          </div>
+        </div>
+
+        <!-- Online Payment Fields -->
+        <div id="onlinePaymentFields" class="online-payment" style="display:none;">
+            <div class="form-group">
+              <label><i class="fas fa-mobile-alt"></i> Payee Mobile Number</label>
+              <h2 class="payee-number"><%= house.contactMobile || 'Not Available' %></h2>
+              <small class="text-muted">Send the payment to this mobile number.</small>
+            </div>
+          </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+          <label for="notes"><i class="fas fa-sticky-note"></i> Additional Notes</label>
+          <textarea 
+            id="notes" 
+            name="notes" 
+            class="form-control" 
+            rows="4" 
+            placeholder="Any preferences or questions..."></textarea>
+        </div>
+
+        <!-- Buttons -->
+        <div class="form-actions">
+          <button type="submit" class="btn-submit">
+            <i class="fas fa-check"></i> Confirm Booking
+          </button>
+          <a href="/houses/<%= house._id %>" class="btn-cancel">
+            <i class="fas fa-times"></i> Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+  <!-- Payment Online Popup Modal -->
+  <div id="paymentOnlinePopup" class="modal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;">
+    <div style="background:#fff; padding:2rem; border-radius:8px; max-width:400px; margin:auto; text-align:center;">
+      <h3 style="color:#2d8f2d;">Online Payment Notice</h3>
+      <p>Your payment will be received. Please send your payment screenshot to our mobile number:<br><strong><%= house.contactMobile || 'Not Available' %></strong><br>When you visit home first clear payment.</p>
+      <button id="closePaymentPopup" style="margin-top:1rem; padding:0.5rem 1.5rem; background:#2d8f2d; color:#fff; border:none; border-radius:4px; cursor:pointer;">OK</button>
+    </div>
+  </div>
+
+<!-- Script for Payment Toggle -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var payAtHome = document.getElementById('payAtHome');
+    var payOnline = document.getElementById('payOnline');
+    var onlineFields = document.getElementById('onlinePaymentFields');
+    var paymentMobile = document.getElementById('paymentMobile');
+    var moveInDateEl = document.getElementById('moveInDate');
+
+    // Popup modal elements
+    var paymentOnlinePopup = document.getElementById('paymentOnlinePopup');
+    var closePaymentPopup = document.getElementById('closePaymentPopup');
+
+    function updatePaymentVisibility() {
+      if (payOnline && payOnline.checked) {
+        onlineFields.style.display = '';
+        if (paymentMobile) paymentMobile.required = true;
+      } else {
+        onlineFields.style.display = 'none';
+        if (paymentMobile) paymentMobile.required = false;
+      }
+    }
+
+    if (payAtHome) payAtHome.addEventListener('change', updatePaymentVisibility);
+    if (payOnline) payOnline.addEventListener('change', updatePaymentVisibility);
+    updatePaymentVisibility();
+
+    // Date validation: must be in the future (strictly after today)
+    function yyyyMmDd(date) {
+      var y = date.getFullYear();
+      var m = String(date.getMonth() + 1).padStart(2, '0');
+      var d = String(date.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function startOfToday() {
+      var t = new Date();
+      t.setHours(0,0,0,0);
+      return t;
+    }
+
+    function startOfTomorrow() {
+      var t = startOfToday();
+      t.setDate(t.getDate() + 1);
+      return t;
+    }
+
+    function setMinDate() {
+      if (!moveInDateEl) return;
+      var min = startOfTomorrow();
+      moveInDateEl.min = yyyyMmDd(min);
+    }
+
+    function isValidFutureDate() {
+      if (!moveInDateEl || !moveInDateEl.value) return false;
+      var selected = new Date(moveInDateEl.value + 'T00:00:00');
+      return selected.getTime() >= startOfTomorrow().getTime();
+    }
+
+    function showInvalidDatePopup() {
+      alert('Date not valid. Please select a valid date.');
+    }
+
+    setMinDate();
+    if (moveInDateEl) {
+      moveInDateEl.addEventListener('change', function() {
+        if (!isValidFutureDate()) {
+          showInvalidDatePopup();
+          // Reset to min date if invalid
+          moveInDateEl.value = moveInDateEl.min;
+        }
+      });
+    }
+
+    // Show popup on form submit if online payment is selected
+    var bookingForm = document.querySelector('.booking-form');
+    if (bookingForm) {
+      bookingForm.addEventListener('submit', function(e) {
+        // Validate date first
+        if (!isValidFutureDate()) {
+          e.preventDefault();
+          showInvalidDatePopup();
+          return;
+        }
+        if (payOnline && payOnline.checked) {
+          e.preventDefault();
+          paymentOnlinePopup.style.display = 'flex';
+        }
+      });
+    }
+
+    // Close popup and submit form
+    if (closePaymentPopup) {
+      closePaymentPopup.addEventListener('click', function() {
+        paymentOnlinePopup.style.display = 'none';
+        // Actually submit the form after closing popup
+        document.querySelector('.booking-form').submit();
+      });
+    }
+  });
+</script>
+
+<% include ../partials/footer %>
+
+<!-- Custom CSS -->
+<style>
+  .booking-section {
+    padding: 50px 0;
+    background: #f7f9fc;
+  }
+
+  .booking-card {
+    background: #fff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    max-width: 700px;
+    margin: auto;
+    transition: 0.3s ease;
+  }
+
+  .booking-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+  }
+
+  .booking-header h2 {
+    font-size: 26px;
+    margin-bottom: 10px;
+    color: #2c3e50;
+  }
+
+  .booking-header p {
+    font-size: 16px;
+    color: #555;
+    margin: 2px 0;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    font-weight: 600;
+    color: #34495e;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .form-control {
+    border-radius: 10px;
+    padding: 12px 15px;
+    border: 1px solid #ccc;
+    transition: all 0.3s ease;
+    width: 100%;
+  }
+
+  .form-control:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 8px rgba(52,152,219,0.3);
+    outline: none;
+  }
+
+  .radio-options label {
+    margin-right: 20px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .radio-options input {
+    margin-right: 8px;
+  }
+
+  .form-actions {
+    margin-top: 25px;
+    display: flex;
+    gap: 15px;
+  }
+
+  .btn-submit {
+    background: #3498db;
+    border: none;
+    color: #fff;
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+
+  .btn-submit:hover {
+    background: #2980b9;
+  }
+
+  .btn-cancel {
+    background: #e0e0e0;
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-size: 16px;
+    color: #333;
+    text-decoration: none;
+    transition: background 0.3s ease;
+  }
+
+  .btn-cancel:hover {
+    background: #bdbdbd;
+  }
+
+  small.text-muted {
+    color: #777;
+    font-size: 13px;
+  }
+</style>
